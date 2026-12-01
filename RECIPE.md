@@ -2,12 +2,17 @@
 
 ## What it answers
 
-Files on any remote rclone reaches: which remotes are configured and what each points at (type,
-shared drive or bucket, scope, read-only or not, never a secret), what is at a path and how big it
-is, where a file named like something is, what a file says, what changed since a time, whether a
-local copy matches a remote, whether a transfer is running and how far along, which shared drives
-a Google Drive login can see. It changes things when asked: copy, sync, move, delete, make a folder,
-write a file, set up a remote.
+Files on any remote rclone reaches:
+
+- which remotes are configured and what each points at (type, shared drive or bucket, scope, read-only or not, never a secret);
+- what is at a path, and how big it is;
+- where a file named like something is, and what it says;
+- what changed since a time;
+- whether a local copy matches a remote;
+- whether a transfer is running, and how far along it is;
+- which shared drives a Google Drive login can see.
+
+It changes things when asked: copy, sync, move, delete, make a folder, write a file, set up a remote.
 
 ## What it needs
 

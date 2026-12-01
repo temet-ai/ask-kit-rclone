@@ -6,7 +6,9 @@ S3, SFTP, Dropbox, OneDrive, WebDAV, a crypt or alias remote, a local folder), a
 when asked. A cheap model runs `rclone` outside your agent's context, with your own rclone config,
 and answers with paths, sizes, modification times and counts.
 
-Questions of the kinds agents had answered by hand with `rclone`:
+## Questions it answers
+
+Agents used to answer these by hand with `rclone`:
 
 - Which remotes are configured, and what does each point at (shared drive, bucket, scope, read-only or not)?
 - What is at the top of the remote, and how many files and bytes is it?
@@ -43,13 +45,14 @@ Restart your agents so `ask` lists `rclone`.
 | `RCLONE_CONFIG` | rclone's own config file | The config file to use (`rclone config file` shows the default) |
 | `RCLONE_REMOTE` | the only configured remote, when there is exactly one | The remote to use when a question names none, with its colon (`my-remote:`) |
 
-Set them in the environment or in ask-kit's config as `domains.rclone.settings.<NAME>`.
+Set them in the environment or in ask-kit's config as `domains.rclone.settings.## Scripts
 
-## What it carries
-
-| | |
-|---|---|
-| Scripts | `remotes` (what is configured and what each points at, read-only or not, optionally the shared drives a Google Drive login sees; never a secret), `browse` (what is at a path, with sizes and the total), `find` (files by name and/or modification time), `read` (a file's text, capped), `compare` (a local copy against a remote, one-way or both), `transfers` (running rclone processes and their progress from a log file or `--rc`) |
+- `remotes`: what is configured and what each remote points at, read-only or not, and optionally the shared drives a Google Drive login sees. It never shows a secret.
+- `browse`: what is at a path, with sizes and the total.
+- `find`: files by name, by modification time, or both.
+- `read`: a file's text, capped.
+- `compare`: a local copy against a remote, one-way or both.
+- `transfers`: running rclone processes and their progress, from a log file or `--rc`.
 
 ## What it can change
 
