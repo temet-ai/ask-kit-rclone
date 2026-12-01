@@ -9,8 +9,8 @@ patterns = [
   "\\brclone\\b",
   "\\bshared drives?\\b",
   "\\bteam drives?\\b",
-  "\\b(?:google drive|gdrive)\\b.*\\b(?:files?|folders?|top level|mirror|sync|copy|changed|size)\\b",
-  "\\b(?:files?|folders?|top level|mirror|sync|copy|changed|size)\\b.*\\b(?:google drive|gdrive)\\b",
+  "\\b(?:google drive|gdrive)\\b.*\\b(?:files?|folders?|top level|top of|mirror|sync|copy|changed|size|big)\\b",
+  "\\b(?:files?|folders?|top level|top of|mirror|sync|copy|changed|size|big)\\b.*\\b(?:google drive|gdrive)\\b",
 ]
 route_hint = "Files on a remote that rclone reaches (Google Drive, S3, SFTP, Dropbox, OneDrive, WebDAV, ...) and copying or syncing between a remote and a folder are rclone; files on this machine's own disk are files; an AWS account's resources, buckets as AWS objects and costs are aws; a git history is git; a mirror's change history kept in git is git"
 cite = "the remote and path (my-remote:folder/file), a file's modification time, or a count and size from rclone"

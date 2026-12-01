@@ -11,7 +11,7 @@ export const meta = {
     max: "optional: paths to list per category (default 50)",
     timeoutSec: "optional: stop after this many seconds (default 300)",
   },
-  returns: "{src, dst, identical, counts:{match, differ, onlyInSrc, onlyInDst, errors}, onlyInSrc:[path], onlyInDst:[path], differ:[path], errors:[path], timedOut?, note?}",
+  returns: "{src, dst, identical, problems?:[a side that could not be read], counts:{match, differ, onlyInSrc, onlyInDst, errors}, onlyInSrc:[path], onlyInDst:[path], differ:[path], errors:[path], timedOut?, note?}",
   example: 'await scripts.run("compare", { src: "my-remote:", dst: "/path/to/local/copy", oneWay: true })',
 };
 
@@ -34,18 +34,21 @@ export default async function ({ rclone }, { src, dst, oneWay = false, sizeOnly 
   }
   const total = Object.values(buckets).reduce((n, x) => n + x.length, 0);
   if (r.code !== 0 && r.code !== 1 && !total && !r.timedOut) throw new Error(`rclone check: ${(r.err || "failed").split("\n").filter(Boolean).slice(-2).join(" ").slice(0, 400)}`);
+  // A side that does not exist or cannot be read is not "files only on the other side": say so.
+  const problems = [...new Set(r.err.split("\n").filter((l) => /root directory|Failed to (check|create file system)|directory not found|couldn't|didn't find|connection refused/i.test(l)).map((l) => l.replace(/^\S+ \S+ /, "").slice(0, 300)))].slice(0, 4);
   const cut = (a) => a.slice(0, max);
   const incomplete = r.timedOut || r.truncated;
   return {
     src: s,
     dst: d,
     oneWay,
-    identical: !incomplete && r.code === 0 && !buckets["+"].length && !buckets["-"].length && !buckets["*"].length && !buckets["!"].length,
+    identical: !incomplete && !problems.length && r.code === 0 && !buckets["+"].length && !buckets["-"].length && !buckets["*"].length && !buckets["!"].length,
     counts: { match: buckets["="].length, differ: buckets["*"].length, onlyInSrc: buckets["+"].length, onlyInDst: buckets["-"].length, errors: buckets["!"].length },
     onlyInSrc: cut(buckets["+"]),
     onlyInDst: cut(buckets["-"]),
     differ: cut(buckets["*"]),
     errors: cut(buckets["!"]),
+    ...(problems.length ? { problems, note: "a side could not be read, so the lists below are not a real comparison" } : {}),
     ...(buckets["+"].length > max || buckets["-"].length > max || buckets["*"].length > max ? { listsCutAt: max } : {}),
     ...(incomplete ? { incomplete: true, note: r.note ?? "output cut off at the size cap; the comparison is incomplete" } : {}),
   };

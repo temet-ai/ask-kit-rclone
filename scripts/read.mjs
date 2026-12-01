@@ -16,11 +16,14 @@ import { joinPath, human } from "../lib/util.mjs";
 export default async function ({ rclone }, { remote, path = "", bytes = 20_000, offset = 0 } = {}) {
   const target = joinPath(await rclone.pick(remote), path);
   let file = null;
+  let fileNote = null;
   try {
     const ls = await rclone.lsjson(target, ["--files-only"], { timeoutMs: 30_000 });
     const f = ls.items.length === 1 ? ls.items[0] : null;
     if (f) file = { size: f.Size < 0 ? "unknown (exported on the fly)" : human(f.Size), bytes: f.Size, modified: f.ModTime?.slice(0, 19), mime: f.MimeType ?? null };
-  } catch {}
+  } catch (e) {
+    fileNote = String(e.message).slice(0, 200);
+  }
   const r = await rclone.read(target, { bytes, offset });
-  return { target, file, ...r };
+  return { target, file, ...(fileNote ? { fileNote } : {}), ...r };
 }

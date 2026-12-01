@@ -1,0 +1,16 @@
+{
+  "about": "The kinds of question agents answered by hand with rclone: which remotes are configured and what each points at, what is at the top of a remote and how big it is, where a file named like something is, what a file says, what changed recently, whether a local copy matches, whether a transfer is running, which shared drives a login can see. They say 'the default rclone remote' (RCLONE_REMOTE, or the only configured one). The patterns check the shape of an answer. Run it on a machine with one Google Drive remote; the 'find' and 'read' questions look for a markdown file named index and the 'changes' one looks at the last 30 days. The `do` entries run a script with no model.",
+  "questions": [
+    { "id": "remotes", "q": "Which rclone remotes are configured here, and what does each point at: backend type, shared drive or bucket, scope, read-only or not? Do not show any token or secret.", "expect": ["\\b(drive|s3|sftp|local|crypt|dropbox|onedrive|webdav)\\b", "read-only|read-write|scope|unknown"] },
+    { "id": "top", "q": "What is at the top level of the default rclone remote, and how many files and how many bytes are on it in total?", "expect": ["\\b\\d[\\d,]{1,}\\b", "TiB|GiB|MiB|KiB|bytes|GB|MB"] },
+    { "id": "find-by-name", "q": "On the default rclone remote, where is the file named like \"index\"? Give its path and when it last changed.", "expect": ["index", "20\\d\\d-\\d\\d-\\d\\d|20\\d\\d"] },
+    { "id": "read-file", "q": "On the default rclone remote, find a markdown file named index and show me its first few lines.", "expect": ["index", "---|#|\\btitle\\b|type:"] },
+    { "id": "changed-since", "q": "What changed on the default rclone remote in the last 30 days? List up to 10 files with their modification times.", "expect": ["20\\d\\d-\\d\\d-\\d\\d|no files|nothing|none"] },
+    { "id": "local-copy", "q": "Does the local folder /tmp/rclone-bench-no-such-copy match the default rclone remote, and what differs?", "expect": ["not found|does not exist|no such|missing|differ|identical|match"] },
+    { "id": "transfer-running", "q": "Is an rclone transfer running right now on this machine, and how far along is it?", "expect": ["\\bno\\b|not running|none|nothing|running"] },
+    { "id": "shared-drives", "q": "Which shared drives can the default rclone remote's login see? List their names.", "expect": ["drives?|shared"] },
+    { "id": "remotes-shot", "do": "remotes", "params": {}, "expect": ["\"remotes\"", "\"access\"", "\"hidden\""] },
+    { "id": "transfers-shot", "do": "transfers", "params": {}, "expect": ["\"running\"", "\"processes\""] },
+    { "id": "browse-shot", "do": "browse", "params": {}, "expect": ["\"entries\"", "\"count\"", "\"size\""] }
+  ]
+}
