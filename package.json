@@ -1,0 +1,7 @@
+{
+  "name": "ask-kit-rclone",
+  "private": true,
+  "type": "module",
+  "description": "rclone (any backend: Google Drive, S3, SFTP, local, ...) as an ask-kit kit",
+  "scripts": { "test": "node --test test/" }
+}

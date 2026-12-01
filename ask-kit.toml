@@ -1,0 +1,46 @@
+id = "temet.rclone"
+name = "rclone"
+version = "0.1.0"
+min_ask_kit = "0.2.0"
+requires = ["rclone"]
+says = "files on a remote that rclone reaches (Google Drive and its shared drives, S3, SFTP, Dropbox, OneDrive, WebDAV, a crypt or alias remote, ...): which remotes are configured and what each points at, what is at the top of a remote and how big it is, where a file named like something is, what a file says (a Google Doc as text), what changed since yesterday or a date, whether a local copy or mirror matches the remote, whether a transfer is running and how far along, which shared drives a login can see; and acting on them (copy, sync, move, delete, make a folder, set up a remote)"
+keywords = ["rclone", "remotes?", "shared drives?", "team drives?", "google drive", "gdrive", "buckets?", "sftp", "mirror(?:ed|ing)?", "rclone\\.conf", "lsjson", "lsf", "fast-list", "bisync"]
+patterns = [
+  "\\brclone\\b",
+  "\\bshared drives?\\b",
+  "\\bteam drives?\\b",
+  "\\b(?:google drive|gdrive)\\b.*\\b(?:files?|folders?|top level|mirror|sync|copy|changed|size)\\b",
+  "\\b(?:files?|folders?|top level|mirror|sync|copy|changed|size)\\b.*\\b(?:google drive|gdrive)\\b",
+]
+route_hint = "Files on a remote that rclone reaches (Google Drive, S3, SFTP, Dropbox, OneDrive, WebDAV, ...) and copying or syncing between a remote and a folder are rclone; files on this machine's own disk are files; an AWS account's resources, buckets as AWS objects and costs are aws; a git history is git; a mirror's change history kept in git is git"
+cite = "the remote and path (my-remote:folder/file), a file's modification time, or a count and size from rclone"
+instructions = "instructions.md"
+acts = [
+  "rclone copy, copyto, sync, move, moveto and bisync (a transfer whose destination is a remote or a local folder outside this kit's state folder)",
+  "rclone delete, deletefile, purge, rmdir, rmdirs, cleanup, dedupe, convmv, settier",
+  "rclone mkdir, touch, rcat, copyurl, link (makes a public link), selfupdate, test",
+  "rclone config create, update, delete, unset, password, disconnect, touch",
+  "rclone backend commands that change something (untrash, shortcut, moveid, set, rescue, restore, cleanup, ...) and rclone rc commands other than the read ones",
+  "a copy or sync with --dry-run is a read",
+]
+reads = [
+  "rclone ls", "rclone lsd", "rclone lsl", "rclone lsf", "rclone lsjson", "rclone size", "rclone cat", "rclone check", "rclone cryptcheck",
+  "rclone hashsum", "rclone md5sum", "rclone sha1sum", "rclone tree", "rclone about", "rclone version", "rclone listremotes",
+  "rclone config file", "rclone config show", "rclone config dump", "rclone config redacted", "rclone config providers", "rclone config paths",
+  "rclone config userinfo", "rclone backend drives", "rclone backend features", "rclone backend help", "rclone rc core/stats",
+]
+
+[[settings]]
+key = "RCLONE_CONFIG"
+about = "the rclone config file to use; left out, rclone's own default (`rclone config file` shows it)"
+
+[[settings]]
+key = "RCLONE_REMOTE"
+about = "the remote to use when a question names none, with its colon (my-remote:); found when exactly one remote is configured"
+detect = ["rclone", "listremotes"]
+
+[[sources]]
+kind = "module"
+name = "rclone"
+module = "rclone.mjs"
+api = "api.d.ts"
