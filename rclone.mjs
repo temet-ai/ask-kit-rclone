@@ -505,14 +505,23 @@ export function makeRclone({ config = null, remote = null, cwd, push = () => {},
         fs.readSync(fd, buf, 0, len, st.size - len);
         fs.closeSync(fd);
         const stats = parseStats(mask(buf.toString("utf8")));
-        return stats.found ? { source: "log", file: f, ageSeconds: Math.round((Date.now() - st.mtimeMs) / 1000), ...stats } : { source: "log", file: f, found: false, note: "no rclone stats lines in the log yet (the process needs --stats, -v or -P)" };
+        const ageSeconds = Math.round((Date.now() - st.mtimeMs) / 1000);
+        if (stats.found) return { source: "log", file: f, ageSeconds, ...stats };
+        const level = (proc.flags ?? []).find((x) => x.name === "--log-level")?.value;
+        const hidden = level && /^(notice|error)$/i.test(level) && !(proc.flags ?? []).some((x) => x.name === "--stats-log-level" && /^(notice|error)$/i.test(x.value ?? ""));
+        return {
+          source: "log", file: f, found: false, ageSeconds, lastErrors: stats.lastErrors, errorLines: stats.errorLines,
+          note: hidden ? `no stats lines in the log: --log-level ${level} hides them, because rclone logs stats at INFO (add -v or --stats-log-level NOTICE next time); see landed for what is at the destination` : "no rclone stats lines in the log yet (the process needs --stats, -v or -P)",
+        };
       } catch (e) {
         return { source: "log", file: f, found: false, note: `cannot read the log: ${String(e.code ?? e.message)}` };
       }
     };
+    let logOnly = null;
     for (const f of [proc.logFile, ...(proc.outputFiles ?? [])].filter(Boolean)) {
       const r = tryLog(f);
       if (r.found) return r;
+      if (!logOnly && r.lastErrors) logOnly = r;
     }
     if (proc.rc && !proc.rc.auth) {
       try {
@@ -530,10 +539,47 @@ export function makeRclone({ config = null, remote = null, cwd, push = () => {},
         return { source: "rc", found: false, note: `rc at ${proc.rc.addr} did not answer: ${String(e.message).slice(0, 200)}` };
       }
     }
+    if (logOnly) return logOnly;
     return { source: "none", found: false, note: "no progress source: the process was not started with --log-file or --rc and its output is not a file" };
   };
 
-  return { plan, run, go, json, remotes, pick, lsjson, size, read, download, put, processes: () => (listProcesses ? listProcesses() : processes()), progress, stateDir, act, config: configFile, get remote() { return defaultRemote; } };
+  /**
+   * What has landed in a local destination so far: {path, files, bytes, newest, inFlight?, partial?}; inFlight counts rclone's .partial files, left out of files and bytes. Null for a remote destination.
+   * Stops at `maxFiles` files or `timeMs`, and then says partial.
+   */
+  const landed = (dest, { cwd: base, maxFiles = 200_000, timeMs = 20_000 } = {}) => {
+    if (!isLocalPath(dest)) return null;
+    const root = path.resolve(base || cwd || process.cwd(), dest.replace(/^~(?=$|\/)/, os.homedir()));
+    const until = Date.now() + timeMs;
+    let files = 0, bytes = 0, newest = 0, inFlight = 0, partial = false;
+    const stack = [root];
+    try {
+      fs.statSync(root);
+    } catch (e) {
+      return { path: root, files: 0, bytes: 0, note: `nothing there yet: ${String(e.code ?? e.message)}` };
+    }
+    while (stack.length) {
+      if (files >= maxFiles || Date.now() > until) { partial = true; break; }
+      const dir = stack.pop();
+      let entries;
+      try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+      for (const e of entries) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) stack.push(full);
+        else if (e.isFile()) {
+          if (e.name.endsWith(".partial")) { inFlight++; continue; }
+          try {
+            const st = fs.statSync(full);
+            files++; bytes += st.size;
+            if (st.mtimeMs > newest) newest = st.mtimeMs;
+          } catch {}
+        }
+      }
+    }
+    return { path: root, files, bytes, newest: newest ? new Date(newest).toISOString() : null, ...(inFlight ? { inFlight } : {}), ...(partial ? { partial: true, note: `stopped counting at ${files} files; there are more` } : {}) };
+  };
+
+  return { plan, run, go, json, remotes, pick, lsjson, size, read, download, put, processes: () => (listProcesses ? listProcesses() : processes()), progress, landed, stateDir, act, config: configFile, get remote() { return defaultRemote; } };
 }
 
 /** The running rclone processes (Linux and macOS): [{pid, elapsed, elapsedSeconds, command, source, dest, args, cwd, flags, outputFiles}]. */
@@ -557,6 +603,7 @@ export async function processes({ ps = defaultPs } = {}) {
       args: maskArgs(rest),
       cwd: row.cwd ?? null,
       logFile: flag("--log-file") ?? null,
+      flags: flags.filter((f) => ["--log-level", "--stats-log-level", "--stats", "--stats-one-line"].includes(f.name)),
       rc: flags.some((f) => f.name === "--rc") ? { addr: flag("--rc-addr") ?? "localhost:5572", auth: !flags.some((f) => f.name === "--rc-no-auth") && !!(flag("--rc-user") || flag("--rc-pass")) } : null,
       rcUser: flag("--rc-user"),
       rcPass: flag("--rc-pass"),

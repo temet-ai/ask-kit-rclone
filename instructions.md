@@ -27,6 +27,11 @@ How to work:
 - `compare` and `check` give three kinds of difference: only in the source, only in the destination,
   and the same name with different content. Say which side is which. One-way ignores extras on the
   destination.
+- "Is the copy still running, how far along, any errors": `transfers`. When its `progress.found` is
+  false, give `landed` (files and bytes already at a local destination, and the newest file's time)
+  and the log's `lastErrors`; `total: true` sizes the source to set them against. When no rclone
+  process is running, the transfer has ended: read its log's tail for how, and `compare` the source
+  with the destination to say whether it finished.
 - Before any transfer (`copy`, `sync`, `move`, `bisync`) run `transfers`: a second transfer to the same
   destination must not start while one runs, and the module refuses it. A transfer that takes more
   than the 10 minute call timeout is stopped, not finished; say so, and that running it again resumes.

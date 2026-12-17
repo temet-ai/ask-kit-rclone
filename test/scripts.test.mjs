@@ -167,3 +167,12 @@ test("transfers: running processes with their progress, and none", async () => {
   const none = client({ listProcesses: async () => [], handler: () => "" });
   assert.deepEqual(await run("transfers", { rclone: none.rclone }, {}), { running: false, processes: [] });
 });
+
+test("transfers: landed for a local destination, and the source's size when asked", async () => {
+  const procs = [{ pid: 8, command: "copy", source: "r:", dest: "/nonexistent-rclone-kit-dest", elapsed: "01:00", elapsedSeconds: 60, args: ["copy", "r:", "/nonexistent-rclone-kit-dest"], cwd: "/", logFile: null, rc: null, outputFiles: [], flags: [] }];
+  const { rclone } = client({ listProcesses: async () => procs, handler: (a) => (a[0] === "size" ? JSON.stringify({ count: 4315, bytes: 1342177280 }) : "") });
+  const r = await run("transfers", { rclone }, { total: true });
+  assert.equal(r.processes[0].landed.files, 0);
+  assert.equal(r.processes[0].sourceSize.count, 4315);
+  assert.equal(r.processes[0].flags, undefined);
+});

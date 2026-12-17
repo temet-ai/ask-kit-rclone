@@ -37,7 +37,9 @@ It changes things when asked: copy, sync, move, delete, make a folder, write a f
   logged), keeps a safe-field list and names what it hid. Masks token shapes, secret-looking config
   lines and URL passwords in all output.
 - Lists running transfers from `ps` and `/proc`, and reads progress from `--log-file`, from the
-  file the process writes its output to, or from `rclone rc core/stats`.
+  file the process writes its output to, or from `rclone rc core/stats`. A log without stats lines
+  (`--log-level NOTICE`) still gives its ERROR lines, and a local destination's files and bytes are
+  counted, with rclone's `.partial` files apart.
 - Refuses a transfer whose destination another rclone process is already writing.
 
 ## Rebuild it from an empty folder

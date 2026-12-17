@@ -1,6 +1,6 @@
 id = "temet.rclone"
 name = "rclone"
-version = "0.1.0"
+version = "0.2.0"
 min_ask_kit = "0.2.0"
 requires = ["rclone"]
 says = "files on a remote that rclone reaches (Google Drive and its shared drives, S3, SFTP, Dropbox, OneDrive, WebDAV, a crypt or alias remote, ...): which remotes are configured and what each points at, what is at the top of a remote and how big it is, where a file named like something is, what a file says (a Google Doc as text), what changed since yesterday or a date, whether a local copy or mirror matches the remote, whether a transfer is running and how far along, which shared drives a login can see; and acting on them (copy, sync, move, delete, make a folder, set up a remote)"

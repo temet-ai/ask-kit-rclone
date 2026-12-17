@@ -52,7 +52,8 @@ Set them in the environment or in ask-kit's config as `domains.rclone.settings.#
 - `find`: files by name, by modification time, or both.
 - `read`: a file's text, capped.
 - `compare`: a local copy against a remote, one-way or both.
-- `transfers`: running rclone processes and their progress, from a log file or `--rc`.
+- `transfers`: running rclone processes and their progress, from a log file or `--rc`, and what has
+  landed in a local destination.
 
 ## What it can change
 

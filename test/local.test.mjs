@@ -37,7 +37,8 @@ test("reads work against a real rclone", opts, async () => {
     assert.equal(await s.rclone.pick(), "scratch:");
     const ls = await s.rclone.lsjson(`scratch:${s.root}`, ["-R", "--fast-list", "--files-only"]);
     assert.deepEqual(ls.items.map((x) => x.Path).sort(), ["a.txt", "sub/b.txt"]);
-    assert.deepEqual(await s.rclone.size(`scratch:${s.root}`, ["--fast-list"]), { count: 2, bytes: 12, sizeless: 0 });
+    const { count, bytes, sizeless } = await s.rclone.size(`scratch:${s.root}`, ["--fast-list"]);
+    assert.deepEqual({ count, bytes, sizeless }, { count: 2, bytes: 12, sizeless: 0 }, "rclone 1.76 adds an fs field");
     assert.equal((await s.rclone.read(`scratch:${s.root}/a.txt`)).text, "hello\n");
     const dl = await s.rclone.download(`scratch:${s.root}/sub/b.txt`);
     assert.equal(fs.readFileSync(dl.path, "utf8"), "world\n");

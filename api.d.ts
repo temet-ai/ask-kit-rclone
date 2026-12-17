@@ -43,5 +43,7 @@ declare const rclone: {
   put(dest: string, text: string): Promise<RcloneResult>;
   // Running rclone processes, and the progress of one, read from its --log-file, the file its output goes to, or its --rc server.
   processes(): Promise<RcloneProcess[]>;
-  progress(p: RcloneProcess): Promise<{ source: "log" | "rc" | "none"; found: boolean; bytes?: any; files?: any; checks?: any; elapsed?: string; errors?: number; note?: string }>;
+  progress(p: RcloneProcess): Promise<{ source: "log" | "rc" | "none"; found: boolean; bytes?: any; files?: any; checks?: any; elapsed?: string; errors?: number; lastErrors?: string[]; errorLines?: number; note?: string }>;
+  // What has landed in a local destination so far (null for a remote): files and bytes, the newest file's time, rclone's .partial files apart.
+  landed(dest: string, o?: { cwd?: string; maxFiles?: number; timeMs?: number }): { path: string; files: number; bytes: number; newest?: string | null; inFlight?: number; partial?: boolean; note?: string } | null;
 };

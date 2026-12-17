@@ -214,3 +214,31 @@ test("progress: from a log file, from the file its output goes to, from rc, or n
   assert.equal(missing.found, false);
   fs.rmSync(dir, { recursive: true });
 });
+
+test("progress: a NOTICE-level log has no stats, but its errors and the reason come back; landed counts a local destination", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rclone-kit-"));
+  const log = path.join(dir, "copy.log");
+  fs.writeFileSync(log, "2026/12/01 13:14:47 NOTICE: Config file not found\n2026/12/01 13:50:40 ERROR : ankh-morpork/watch.pdf: Failed to copy: quota exceeded\n");
+  const { rclone } = client({ handler: () => "" });
+  const p = await rclone.progress({ logFile: log, outputFiles: [], flags: [{ name: "--log-level", value: "NOTICE" }] });
+  assert.equal(p.found, false);
+  assert.equal(p.errorLines, 1);
+  assert.match(p.lastErrors[0], /watch\.pdf/);
+  assert.match(p.note, /--log-level NOTICE hides them/);
+  const dest = path.join(dir, "dest");
+  fs.mkdirSync(path.join(dest, "a", "b"), { recursive: true });
+  fs.writeFileSync(path.join(dest, "x.txt"), "12345");
+  fs.writeFileSync(path.join(dest, "a", "b", "y.txt"), "123");
+  const l = rclone.landed("dest", { cwd: dir });
+  assert.equal(l.files, 2);
+  assert.equal(l.bytes, 8);
+  assert.ok(l.newest);
+  assert.equal(rclone.landed("my-remote:folder"), null);
+  assert.equal(rclone.landed(path.join(dir, "nope")).files, 0);
+  assert.equal(rclone.landed(dest, { maxFiles: 1 }).partial, true);
+  fs.writeFileSync(path.join(dest, "z.txt.abc123.partial"), "1234567");
+  const busy = rclone.landed(dest);
+  assert.equal(busy.files, 2, "a .partial file is not landed yet");
+  assert.equal(busy.inFlight, 1);
+  fs.rmSync(dir, { recursive: true });
+});
